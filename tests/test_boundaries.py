@@ -10,10 +10,11 @@ def test_no_external_imports():
     allowed = set(getattr(sys, "stdlib_module_names", ())) | {
         "__future__", "argparse", "collections", "dataclasses", "datetime", "fcntl", "fnmatch",
         "hashlib", "http", "importlib", "json", "math", "os", "pathlib", "re", "secrets", "subprocess",
-        "sys", "tempfile", "typing", "unicodedata", "urllib", "zoneinfo", "dejavu",
+        "sys", "tempfile", "time", "traceback", "contextlib", "typing", "unicodedata", "urllib",
+        "zoneinfo", "dejavu",
     }
     failures = []
-    for path in (ROOT / "src/dejavu").glob("*.py"):
+    for path in (ROOT / "src/dejavu").rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         optional_imports = {
             node for attempt in ast.walk(tree) if isinstance(attempt, ast.Try)

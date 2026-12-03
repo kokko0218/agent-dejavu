@@ -1,31 +1,71 @@
 # agent-dejavu
 
-Déjà vu for your coding agents — they remember a mistake right before repeating it.
+**Give coding agents a memory for mistakes they’ve already made.** Save a lesson
+once, then let agent-dejavu remind Claude Code or Codex when it’s about to run a
+matching command or edit a matching file. Claude Code can also recall lessons
+after a shell failure. Your records live in local JSONL files. The package
+supports Python 3.9 or newer on macOS and Linux.
 
-When a coding agent starts a new session, it can repeat a mistake you already
-diagnosed together. Save the lesson as a short record and retrieve it when the
-same command, file, or symptom comes up again. Records live in local JSONL files.
-The package uses Python 3.9 or newer on macOS and Linux.
+## How it works
 
-## 60-second quickstart
+1. Record the lesson with `dejavu add`. Give it a short `--gist` and put the full explanation in `--statement`.
+2. Anchor it to a command with `--command` or to an edit target with `--path`. Repeat either flag for multiple anchors.
+3. A hook injects the gist and a record ID before a matching command or edit, or after a relevant Bash error in Claude Code. At session start, the hook can also surface active state and dated pending items.
 
-From the repository root:
+Command anchors match consecutive tokens. Use `re:` for a regular expression.
+Path anchors accept globs such as `src/migrations/*.py`.
 
-```sh
-pip install -e .
-dejavu add --kind gotcha --statement 'Quote a pytest -k expression with spaces.' --command 'pytest -k *'
-dejavu query pytest
-dejavu set test.runner 'Use python -m pytest from the project root.'
-dejavu get test.runner
+## Claude Code setup
+
+1. Install the package.
+
+   ```sh
+   pip install agent-dejavu
+   ```
+
+2. Generate the settings and paste the `hooks` block into `.claude/settings.json`. Merge it with any existing hooks.
+
+   ```sh
+   dejavu hooks print-config claude
+   ```
+
+3. Add a lesson.
+
+   ```sh
+   dejavu add --kind gotcha --command 'pytest -k' \
+     --gist 'Quote pytest -k expressions containing spaces.' \
+     --statement 'Pass the entire pytest -k selection as one argument. Without quotes, pytest treats trailing words as file paths.'
+   ```
+
+## Codex CLI setup
+
+With agent-dejavu installed and `dejavu-hook` on PATH, run
+`dejavu hooks print-config codex`. Paste the generated JSON into
+`~/.codex/hooks.json` or the project’s `.codex/hooks.json`, merging any existing
+hooks. Start Codex and review and trust the hooks through `/hooks`.
+See the [Codex hooks guide](https://learn.chatgpt.com/docs/hooks) for config discovery and trust.
+
+## Example session
+
+```text
+Agent proposes: pytest -k foo bar
+Hook context:
+  - [gotcha MEM-gotcha-00000001] Quote pytest -k expressions containing spaces.
+  details: dejavu get MEM-gotcha-00000001
+Agent revises: pytest -k 'foo and bar'
 ```
 
-Use `dejavu topk 'pytest selection expression'` for ranked lexical recall, or
-`dejavu query example --path src/example.py` to match text or a path pattern.
-Use `dejavu supersede RECORD_ID --statement 'Updated lesson'` to replace a
-record while retaining its history. Use `dejavu history KEY_OR_ID` to read old
-rows and `dejavu validate` to check the store. Most commands emit JSON. Use
-`--format records` on list and query to stream bare JSONL.
-Try the synthetic examples with `dejavu --store-dir examples/records list`.
+For an edit reminder, record a gotcha with a path anchor.
+
+```sh
+dejavu add --kind gotcha --path 'src/migrations/*.py' \
+  --gist 'Create a new migration for schema changes.' \
+  --statement 'Keep applied migrations intact. Add a new migration so existing databases receive the change.'
+```
+
+Run `dejavu hooks doctor` to check the store, runtime directory, configured
+embedder, and Bash delivery. Try the synthetic examples with
+`dejavu --store-dir examples/records list`.
 
 ## Record kinds
 
@@ -79,6 +119,9 @@ for TOML support on Python 3.9 and 3.10.
 | `store_dir` | `records` under home | `DEJAVU_STORE_DIR` |
 | `metrics_dir` | `metrics` under home | `DEJAVU_METRICS_DIR` |
 | `cache_dir` | `cache` under home | `DEJAVU_CACHE_DIR` |
+| `runtime_dir` | `runtime` under home | `DEJAVU_RUNTIME_DIR` |
+| `hook_max_records` | `3` | |
+| `hook_max_chars` | `1200` | |
 | `context_dir` | `context` under home | |
 | `reference_root` | Home | `DEJAVU_REFERENCE_ROOT` |
 | `tz` | System local time, with UTC fallback | `DEJAVU_TZ` |
@@ -168,8 +211,19 @@ For clients that use an MCP JSON configuration:
 }
 ```
 
-## Roadmap
+## FAQ
 
-- Claude Code and Codex hooks
+**Where does my data go?** Records, hook session state, and hook error logs stay
+on disk. Default recall runs locally. When you configure a remote embedding
+provider, it receives record text and lookup queries, including relevant
+command and error text for Claude Bash failure recall.
+
+**Can I disable hooks?** Set `DEJAVU_HOOKS=off` in the agent’s environment or
+remove the hook entries. Set `DEJAVU_HOOKS_QUIET=1` in a worker or sub-agent
+environment to suppress delivery there.
+
+**Why did a reminder stop appearing?** A record version is delivered once per
+session. Editing the record permits another delivery. Session state expires
+after seven days of inactivity.
 
 License: MIT.

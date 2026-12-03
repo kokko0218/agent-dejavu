@@ -22,6 +22,9 @@ class Config:
     locale: str
     auto_commit: bool
     cache_dir: Path
+    runtime_dir: Path
+    hook_max_records: int = 3
+    hook_max_chars: int = 1200
     embedder: str = "none"
     embed_model: str | None = None
     embed_base_url: str | None = None
@@ -55,28 +58,40 @@ def _read_config(path):
     return data
 
 
+def default_home() -> Path:
+    xdg = os.environ.get("XDG_DATA_HOME")
+    return Path(xdg).expanduser() / "dejavu" if xdg else Path.home() / ".local/share/dejavu"
+
+
 def load_config() -> Config:
     """Read current settings. A missing tz uses the system local zone."""
     env_home = os.environ.get("DEJAVU_HOME")
-    xdg = os.environ.get("XDG_DATA_HOME")
-    default_home = Path(xdg).expanduser() / "dejavu" if xdg else Path.home() / ".local/share/dejavu"
-    home = Path(env_home).expanduser() if env_home else default_home
+    home = Path(env_home).expanduser() if env_home else default_home()
     explicit = os.environ.get("DEJAVU_CONFIG")
     path = Path(explicit).expanduser() if explicit else next(
         (home / name for name in ("dejavu.toml", "dejavu.json") if (home / name).is_file()), None
     )
     data = _read_config(path)
     if not env_home and "home" in data:
-        home = default_home / Path(data["home"]).expanduser()
+        home = default_home() / Path(data["home"]).expanduser()
 
     def location(key, default):
         override = os.environ.get("DEJAVU_" + key.upper()) if key != "context_dir" else None
         return Path(override).expanduser() if override else home / Path(data.get(key, default)).expanduser()
 
+    def hook_limit(key, default):
+        value = data.get(key, default)
+        if type(value) is not int or value < 0:
+            raise ValueError(f"{key} must be a nonnegative integer")
+        return value
+
     commit_override = os.environ.get("DEJAVU_AUTO_COMMIT")
     return Config(
         home=home,
         cache_dir=location("cache_dir", "cache"),
+        runtime_dir=location("runtime_dir", "runtime"),
+        hook_max_records=hook_limit("hook_max_records", 3),
+        hook_max_chars=hook_limit("hook_max_chars", 1200),
         embedder=os.environ.get("DEJAVU_EMBEDDER") or data.get("embedder", "none"),
         embed_model=os.environ.get("DEJAVU_EMBED_MODEL") or data.get("embed_model"),
         embed_base_url=os.environ.get("DEJAVU_EMBED_BASE_URL") or data.get("embed_base_url"),

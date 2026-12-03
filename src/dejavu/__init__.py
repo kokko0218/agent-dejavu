@@ -7,7 +7,7 @@ from .store import (
 
 from .semantic import index, search
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__", "ValidationError", "add", "get", "history", "injection_text",

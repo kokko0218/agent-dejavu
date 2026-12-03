@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.3.0 (unreleased)
+
+- Added Claude Code and Codex CLI hooks for command and edit recall, session briefs, and Claude Bash failure recall.
+- Added configurable delivery budgets, per-session deduplication, and a deadline for semantic failure recall.
+- Added `dejavu-hook`, `dejavu hooks print-config`, and `dejavu hooks doctor`.
+
+## 0.2.0
 
 - Added hybrid semantic search, incremental embedding caches, and lexical fallback.
 - Added Ollama, OpenAI-compatible, and offline hashing providers with an optional NumPy extra.

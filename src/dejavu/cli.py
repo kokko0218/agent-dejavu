@@ -175,6 +175,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     _configure_reads(sub)
     _configure_state(sub)
+    hooks = sub.add_parser("hooks", help="Configure and check coding agent hooks.")
+    hook_commands = hooks.add_subparsers(dest="hook_command", required=True)
+    hook_commands.add_parser("print-config").add_argument("provider", choices=("claude", "codex"))
+    hook_commands.add_parser("doctor")
     return parser
 
 
@@ -315,6 +319,12 @@ def _dispatch(args):
         if warning := result.pop("warning", None):
             print(warning, file=sys.stderr)
         return result
+    if command == "hooks":
+        from .hooks import setup
+
+        if args.hook_command == "print-config":
+            return setup.print_config(args.provider)
+        return setup.doctor(args.store_dir)
     if command == "index":
         try:
             return semantic.index(**directory)

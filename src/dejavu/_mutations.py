@@ -38,7 +38,8 @@ def _state_input_error(args):
 
 
 _PENDING_DUE_RE = re.compile(
-    r"(?:\bdue(?::[ \t]*|[ \t]+)|\bactive-until-)(\d{4}-\d{2}-\d{2})(?=$|[\s:|;,)、。])"
+    r"(?:\bdue(?::[ \t]*|[ \t]+)|\bactive-until-)(\d{4}-\d{2}-\d{2})(?=$|[\s:|;,)、。])",
+    re.IGNORECASE,
 )
 
 

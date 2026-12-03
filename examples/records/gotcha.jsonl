@@ -1,2 +1,2 @@
-{"id": "MEM-gotcha-00000001", "kind": "gotcha", "statement": "Quote pytest -k expressions that contain spaces.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:01Z"}
+{"id": "MEM-gotcha-00000001", "kind": "gotcha", "statement": "Quote pytest -k expressions that contain spaces.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:01Z", "applies_to": {"commands": ["pytest -k"]}}
 {"id": "MEM-gotcha-00000002", "kind": "gotcha", "statement": "Quote shell globs intended for find rather than the shell.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:02Z"}

@@ -11,7 +11,7 @@ from pathlib import Path
 from ._persistence import _current_view
 from ._references import suspect_records
 from .config import workspace_today
-from .locale import messages
+from .locale import CATALOG, messages
 from typing import Any
 
 
@@ -71,9 +71,9 @@ def cut_at_boundary(text: str, limit: int = 140) -> str:
 
 
 def injection_text(record: dict[str, Any], annotations: dict[str, str] | None = None,
-                   limit: int = 140) -> str:
+                   limit: int = 140, *, locale: str | None = None) -> str:
     """Prefer a gist, then append applicability and freshness markers."""
-    labels = messages()
+    labels = messages() if locale is None else CATALOG.get(locale, CATALOG["en"])
     text = effective_gist(record, annotations or {}) or cut_at_boundary(record["statement"], limit)
     conditions = [f"{labels[field]}: {record[field]}" for field in ("applies_when", "not_when")
                   if record.get(field)]

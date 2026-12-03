@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-dejavu"
-version = "0.2.0"
+version = "0.3.0"
 description = "Déjà vu for your coding agents — they remember a mistake right before repeating it."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -20,6 +20,7 @@ semantic = ["numpy"]
 
 [project.scripts]
 dejavu = "dejavu.cli:main"
+dejavu-hook = "dejavu.hooks.__main__:main"
 dejavu-mcp = "dejavu.mcp:main"
 
 [tool.setuptools.packages.find]
