@@ -21,6 +21,16 @@ class Config:
     tz: str | None
     locale: str
     auto_commit: bool
+    cache_dir: Path
+    embedder: str = "none"
+    embed_model: str | None = None
+    embed_base_url: str | None = None
+    ollama_autostart: bool = False
+    min_store_size: int = 20
+    search_min_score: float = 2.5
+    bm25_weight: float = 0.2
+    bm25_z_cap: float = 6.0
+    hub_alpha: float = 0.25
 
 
 def _read_config(path):
@@ -66,6 +76,16 @@ def load_config() -> Config:
     commit_override = os.environ.get("DEJAVU_AUTO_COMMIT")
     return Config(
         home=home,
+        cache_dir=location("cache_dir", "cache"),
+        embedder=os.environ.get("DEJAVU_EMBEDDER") or data.get("embedder", "none"),
+        embed_model=os.environ.get("DEJAVU_EMBED_MODEL") or data.get("embed_model"),
+        embed_base_url=os.environ.get("DEJAVU_EMBED_BASE_URL") or data.get("embed_base_url"),
+        ollama_autostart=data.get("ollama_autostart") is True,
+        min_store_size=data.get("min_store_size", 20),
+        search_min_score=data.get("search_min_score", 2.5),
+        bm25_weight=data.get("bm25_weight", 0.2),
+        bm25_z_cap=data.get("bm25_z_cap", 6.0),
+        hub_alpha=data.get("hub_alpha", 0.25),
         store_dir=location("store_dir", "records"),
         metrics_dir=location("metrics_dir", "metrics"),
         context_dir=location("context_dir", "context"),

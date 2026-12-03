@@ -9,18 +9,27 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_no_external_imports():
     allowed = set(getattr(sys, "stdlib_module_names", ())) | {
         "__future__", "argparse", "collections", "dataclasses", "datetime", "fcntl", "fnmatch",
-        "hashlib", "importlib", "json", "math", "os", "pathlib", "re", "secrets", "subprocess",
+        "hashlib", "http", "importlib", "json", "math", "os", "pathlib", "re", "secrets", "subprocess",
         "sys", "tempfile", "typing", "unicodedata", "urllib", "zoneinfo", "dejavu",
     }
     failures = []
     for path in (ROOT / "src/dejavu").glob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        optional_imports = {
+            node for attempt in ast.walk(tree) if isinstance(attempt, ast.Try)
+            and any(isinstance(handler.type, ast.Name) and handler.type.id == "ImportError"
+                    for handler in attempt.handlers)
+            for node in attempt.body
+        }
+        for node in ast.walk(tree):
             names = []
             if isinstance(node, ast.Import):
                 names = [alias.name for alias in node.names]
             elif isinstance(node, ast.ImportFrom) and not node.level:
                 names = [node.module]
             for name in names:
+                if name == "numpy" and path.name == "semantic.py" and node in optional_imports:
+                    continue
                 if name.split(".")[0] not in allowed:
                     failures.append(f"{path.name}:{node.lineno}: {name}")
     assert not failures, failures

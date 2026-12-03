@@ -78,6 +78,7 @@ for TOML support on Python 3.9 and 3.10.
 | `home` | Data directory resolved above | `DEJAVU_HOME` |
 | `store_dir` | `records` under home | `DEJAVU_STORE_DIR` |
 | `metrics_dir` | `metrics` under home | `DEJAVU_METRICS_DIR` |
+| `cache_dir` | `cache` under home | `DEJAVU_CACHE_DIR` |
 | `context_dir` | `context` under home | |
 | `reference_root` | Home | `DEJAVU_REFERENCE_ROOT` |
 | `tz` | System local time, with UTC fallback | `DEJAVU_TZ` |
@@ -90,10 +91,85 @@ Set `auto_commit` to true to commit changed ledgers when the store is in a Git
 working tree. For local path checks with `dejavu suspect`, set
 `DEJAVU_REFERENCE_ROOT` to the project root.
 
+## Semantic search
+
+`dejavu search QUERY [-k N] [--json]` combines embeddings with BM25 to rank
+active, unexpired records. It uses lexical ranking and writes a warning to
+stderr when embeddings are disabled or unavailable. `--json` emits an object
+with a `records` array of scored hits. Run `dejavu index` to warm the cache and
+see how many vectors were added or reused. Searches also fill missing entries.
+
+With Ollama installed, start `ollama serve` in a terminal, then run:
+
+```sh
+ollama pull nomic-embed-text
+export DEJAVU_EMBEDDER=ollama
+dejavu index
+dejavu search 'pytest selection expression'
+```
+
+Ollama uses `http://127.0.0.1:11434` and `nomic-embed-text` by default. To let
+dejavu attempt to launch a local server after a refused connection, set
+`ollama_autostart` to `true` in the config file. The next invocation can use
+the server once it is ready.
+
+For an OpenAI-compatible provider, set `DEJAVU_EMBEDDER=openai` and supply
+`DEJAVU_EMBED_API_KEY` or `OPENAI_API_KEY` in the environment. The defaults are
+`https://api.openai.com` and `text-embedding-3-small`. Set
+`DEJAVU_EMBED_BASE_URL` and `DEJAVU_EMBED_MODEL` for another compatible endpoint.
+The provider receives record text for indexing and the query text for search.
+
+Try the deterministic token-hashing demo offline:
+
+```sh
+DEJAVU_EMBEDDER=fake dejavu --store-dir examples/records search 'pytest selection expression'
+```
+
+| Config key | Default | Environment override |
+| --- | --- | --- |
+| `embedder` | `none` | `DEJAVU_EMBEDDER` |
+| `embed_model` | Provider default | `DEJAVU_EMBED_MODEL` |
+| `embed_base_url` | Provider default | `DEJAVU_EMBED_BASE_URL` |
+| `ollama_autostart` | `false` | |
+| `min_store_size` | `20` | |
+| `search_min_score` | `2.5` | |
+| `bm25_weight` | `0.2` | |
+| `bm25_z_cap` | `6.0` | |
+| `hub_alpha` | `0.25` | |
+
+Below `min_store_size`, search combines raw cosine and BM25 scores. Larger
+stores use z-scores and apply `search_min_score` (set it to `0` to disable the
+floor). Install `agent-dejavu[semantic]` for the optional NumPy hub penalty,
+which downweights records that frequently appear among sampled neighbors.
+
+## MCP server
+
+Install the package and make sure `dejavu-mcp` is on your client's PATH. The
+server uses newline-delimited JSON-RPC over stdio and inherits the same
+configuration as the CLI. It exposes `memory_search` with `query` and optional
+`k`, and `memory_get` with an `id` that can also be a state key.
+
+Register with Claude Code:
+
+```sh
+claude mcp add dejavu -- dejavu-mcp
+```
+
+For clients that use an MCP JSON configuration:
+
+```json
+{
+  "mcpServers": {
+    "dejavu": {
+      "command": "dejavu-mcp",
+      "args": []
+    }
+  }
+}
+```
+
 ## Roadmap
 
-- Semantic search with embeddings
 - Claude Code and Codex hooks
-- MCP server
 
 License: MIT.

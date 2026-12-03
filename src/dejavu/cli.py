@@ -8,7 +8,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from . import store
+from . import semantic, store
 from ._persistence import CLOSE_REASON_FORMS, KINDS, STATE_ITEM_KINDS
 from ._retrieval import DEFAULT_TOPK_MIN_SCORE, injection_text
 from .config import load_config, workspace_today
@@ -194,7 +194,7 @@ def _print_command_result(args, result) -> None:
                 print(json.dumps(record, ensure_ascii=False, separators=(",", ":")))
     elif getattr(args, "field", None) is not None:
         _print_field_result(args, result)
-    elif result.get("ok") and args.command in ("topk", "query", "list") and args.format in ("compact", "text"):
+    elif result.get("ok") and args.command in ("topk", "query", "list", "search") and args.format in ("compact", "text"):
         for hit in result["records"]:
             # topk hits wrap the record with a score; query returns records directly.
             record = hit.get("record", hit)
@@ -264,6 +264,11 @@ def _configure_reads(sub):
     ranking.add_argument("--k", type=_non_negative_limit, default=3)
     ranking.add_argument("--min-score", type=float, default=DEFAULT_TOPK_MIN_SCORE)
     ranking.add_argument("--format", choices=("compact", "json", "records"), default="compact")
+    search = sub.add_parser("search", help="Rank active records by semantic and lexical relevance.")
+    search.add_argument("query")
+    search.add_argument("-k", "--k", type=_non_negative_limit, default=6)
+    search.add_argument("--json", dest="format", action="store_const", const="json", default="text")
+    sub.add_parser("index", help="Cache embeddings for new or changed records.")
     sub.add_parser("validate", help="Check JSONL schema and record consistency.")
     sub.add_parser("suspect", help="Find unresolved local references.")
     expired = sub.add_parser("expired", help="List expired records.")
@@ -305,6 +310,16 @@ def _dispatch(args):
             result = store.list_records(kind=args.kind, include_deprecated=args.include_deprecated, **directory)
         result["records"] = _limited_records(result["records"], args)
         return result
+    if command == "search":
+        result = semantic.search(args.query, k=args.k, **directory)
+        if warning := result.pop("warning", None):
+            print(warning, file=sys.stderr)
+        return result
+    if command == "index":
+        try:
+            return semantic.index(**directory)
+        except semantic.EmbeddingUnavailable as exc:
+            return {"ok": False, "error": str(exc)}
     if command == "topk":
         hits = store.topk(args.text, k=args.k, min_score=args.min_score, **directory)
         return {"ok": True, "records": [{"score": score, "record": record} for score, record in hits]}

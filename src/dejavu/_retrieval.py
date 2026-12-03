@@ -175,17 +175,27 @@ def _jsonl_topk(store_dir, query_terms, min_score, exclude_kinds):
         return []
 
     suspects = {item["id"] for item in suspect_records(store_dir, records=active)}
-    documents = [Counter(_tokenize(_record_corpus_text(record))) for record in active]
+    scores = _bm25([_record_corpus_text(record) for record in active], query_terms)
+    scored = []
+    for score, record in zip(scores, active):
+        if score < min_score:
+            continue
+        if record["id"] in suspects:
+            score *= 0.6
+        scored.append((score, record))
+    scored.sort(key=lambda item: (item[0], _created_at_sort_key(item[1])), reverse=True)
+    return scored
+
+
+def _bm25(texts, query_terms):
+    documents = [Counter(_tokenize(text)) for text in texts]
     average_length = sum(sum(doc.values()) for doc in documents) / len(documents)
     if average_length == 0:
         return []
-
-    document_frequency = Counter(
-        term for document in documents for term in document.keys()
-    )
-    scored: list[tuple[float, dict[str, Any]]] = []
+    document_frequency = Counter(term for doc in documents for term in doc)
+    scores = []
     k1, b = 1.2, 0.75
-    for record, frequencies in zip(active, documents):
+    for frequencies in documents:
         document_length = sum(frequencies.values())
         score = 0.0
         for term in query_terms:
@@ -193,17 +203,11 @@ def _jsonl_topk(store_dir, query_terms, min_score, exclude_kinds):
             if not frequency:
                 continue
             df = document_frequency[term]
-            idf = math.log(1 + (len(active) - df + 0.5) / (df + 0.5))
+            idf = math.log(1 + (len(documents) - df + 0.5) / (df + 0.5))
             denominator = frequency + k1 * (1 - b + b * document_length / average_length)
             score += idf * frequency * (k1 + 1) / denominator
-        if score < min_score:
-            continue
-        if record["id"] in suspects:
-            score *= 0.6
-        scored.append((score, record))
-
-    scored.sort(key=lambda item: (item[0], _created_at_sort_key(item[1])), reverse=True)
-    return scored
+        scores.append(score)
+    return scores
 
 
 def currently_valid(record: dict[str, Any]) -> bool:
