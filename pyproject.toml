@@ -1,0 +1,27 @@
+[build-system]
+# pip 21 uses setup.py develop for editable installs.
+requires = ["setuptools>=77,<80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-dejavu"
+version = "0.1.0"
+description = "Déjà vu for your coding agents — they remember a mistake right before repeating it."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+toml = ["tomli; python_version < '3.11'"]
+dev = ["pytest"]
+
+[project.scripts]
+dejavu = "dejavu.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

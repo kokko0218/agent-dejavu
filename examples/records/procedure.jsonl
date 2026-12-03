@@ -1,0 +1,2 @@
+{"id": "MEM-procedure-00000001", "kind": "procedure", "statement": "List staged changes with git diff --cached before writing a commit message.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:01Z"}
+{"id": "MEM-procedure-00000002", "kind": "procedure", "statement": "Run python -m compileall src to check syntax without executing imports.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:02Z"}

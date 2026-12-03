@@ -1,0 +1,2 @@
+{"id": "MEM-fact-00000001", "kind": "fact", "statement": "A wheel filename includes platform compatibility tags.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:01Z"}
+{"id": "MEM-fact-00000002", "kind": "fact", "statement": "SQLite savepoints can be nested inside a transaction.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:02Z"}

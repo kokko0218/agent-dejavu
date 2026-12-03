@@ -1,0 +1,2 @@
+{"id": "MEM-state-7a27288c", "kind": "state", "statement": "Run fast unit tests before the full suite.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:01Z", "key": "example.test-order"}
+{"id": "MEM-state-80fe110f", "kind": "state", "statement": "Write coverage reports to build/coverage.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:02Z", "key": "example.coverage"}

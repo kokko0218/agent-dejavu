@@ -1,0 +1,2 @@
+{"id": "MEM-event-00000001", "kind": "event", "statement": "The sample build switched its default output from a tarball to a wheel.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:01Z"}
+{"id": "MEM-event-00000002", "kind": "event", "statement": "The fixture generator replaced random timestamps with a fixed clock.", "status": "active", "verified_at": "2026-10-01", "created_at": "2026-10-01T00:00:02Z"}
